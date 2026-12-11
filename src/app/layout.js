@@ -35,9 +35,15 @@ export const viewport = {
 	themeColor: "#100d10",
 };
 
+/* Before first paint: on a first visit only (desktop, motion allowed), blank the page for the swarm to rebuild. */
+const swarmBoot = `(function(){try{var d=document.documentElement;if(matchMedia("(hover:hover) and (pointer:fine)").matches&&innerWidth>700&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&!localStorage.getItem("swarm-visited")){localStorage.setItem("swarm-visited","1");d.dataset.swarmOk="1";d.dataset.swarmFirst="1";d.classList.add("swarm-build");setTimeout(function(){if(!d.dataset.swarm)d.classList.remove("swarm-build")},5000)}}catch(e){}})()`;
+
 export default function RootLayout({ children }) {
 	return (
-		<html lang="en" className={`${geist.variable} ${display.variable}`}>
+		<html lang="en" className={`${geist.variable} ${display.variable}`} suppressHydrationWarning>
+			<head>
+				<script dangerouslySetInnerHTML={{ __html: swarmBoot }} />
+			</head>
 			<body>{children}</body>
 		</html>
 	);

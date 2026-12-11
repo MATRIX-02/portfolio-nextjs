@@ -30,26 +30,47 @@ export default function WorkList() {
 		const dur = reduced ? 0 : 0.55;
 		const toX = gsap.quickTo(preview, "x", { duration: dur, ease: "power3.out" });
 		const toY = gsap.quickTo(preview, "y", { duration: dur, ease: "power3.out" });
+		let shown = false;
+		const pointer = { x: -1, y: -1 };
 		const move = (e) => {
 			toX(e.clientX);
 			toY(e.clientY);
 		};
 		const enter = (e) => {
+			shown = true;
 			setArmed(true);
 			gsap.set(preview, { x: e.clientX, y: e.clientY });
 			gsap.to(preview, { autoAlpha: 1, scale: 1, duration: reduced ? 0 : 0.35, ease: "power3.out" });
 		};
 		const leave = () => {
+			shown = false;
 			gsap.to(preview, { autoAlpha: 0, scale: 0.85, duration: reduced ? 0 : 0.25, ease: "power2.out" });
 			setHovered(null);
+		};
+		// a still mouse over a page that scrolls (auto-scroll, a jump to the top) may never
+		// get a pointerleave, which left the empty preview stuck on screen: check on scroll
+		const track = (e) => {
+			pointer.x = e.clientX;
+			pointer.y = e.clientY;
+		};
+		const recheck = () => {
+			if (!shown) return;
+			const under = pointer.x < 0 ? null : document.elementFromPoint(pointer.x, pointer.y);
+			if (!under || !list.contains(under)) leave();
 		};
 		list.addEventListener("pointermove", move);
 		list.addEventListener("pointerenter", enter);
 		list.addEventListener("pointerleave", leave);
+		window.addEventListener("pointermove", track, { passive: true });
+		window.addEventListener("scroll", recheck, { passive: true });
+		document.documentElement.addEventListener("pointerleave", leave);
 		return () => {
 			list.removeEventListener("pointermove", move);
 			list.removeEventListener("pointerenter", enter);
 			list.removeEventListener("pointerleave", leave);
+			window.removeEventListener("pointermove", track);
+			window.removeEventListener("scroll", recheck);
+			document.documentElement.removeEventListener("pointerleave", leave);
 		};
 	}, []);
 

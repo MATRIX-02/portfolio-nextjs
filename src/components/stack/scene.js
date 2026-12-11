@@ -2,7 +2,9 @@
  * The stack: an exploded view of the work itself. Three lacquered slabs —
  * Interface, API, Model — float one above another. Requests fall through
  * them as cool packets, responses climb back as lacquer-red ones, and each
- * layer lights as traffic passes. Three.js renders; GSAP times everything.
+ * layer lights as traffic passes. Hover a slab and it lifts out towards you
+ * under a light that follows the pointer, sending a burst through that layer;
+ * click it for a bigger one. Three.js renders; GSAP times everything.
  */
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
@@ -340,7 +342,7 @@ export function createStack({ canvas, hero, labels = [], reduced, small, conditi
 		print.position.y = H / 2 + 0.002;
 		group.add(slab, print);
 		stack.add(group);
-		return { group, printMat, flash: 0, drop: 0 };
+		return { group, slab, printMat, flash: 0, drop: 0, lift: 0, dim: 0 };
 	});
 
 	/* model core: a slow point-cloud sphere hovering on the bottom slab */
@@ -475,17 +477,24 @@ export function createStack({ canvas, hero, labels = [], reduced, small, conditi
 		stack.rotation.y = -0.62 + state.px * 0.28 + state.exit * 0.6 + Math.sin(elapsed * 0.2) * 0.03;
 		stack.rotation.x = state.py * 0.08;
 
+		pick();
 		layers.forEach((l, i) => {
-			l.group.position.y = layerY(i) + Math.sin(elapsed * 0.8 + i * 1.3) * 0.02;
-			l.printMat.color.setScalar(1 + l.flash * 0.9);
+			// a hovered slab lifts and slides out towards the viewer; the others step back
+			l.group.position.y = layerY(i) + Math.sin(elapsed * 0.8 + i * 1.3) * 0.02 + l.lift * 0.24;
+			l.group.position.z = l.lift * 0.32;
+			l.group.rotation.x = -l.lift * 0.07;
+			l.printMat.color.setScalar(1 + l.flash * 0.9 + l.lift * 0.35);
+			l.printMat.opacity = 1 - l.dim * 0.5;
 		});
+		hoverLight.intensity = hover.light;
 		lanes.forEach((ln) => {
 			ln.position.y = 0;
 			ln.scale.y = spread();
 		});
 		shadow.position.y = layerY(2) - 0.55;
 
-		core.rotation.y = elapsed * 0.35;
+		coreSpin += dt * (0.35 + hover.core * 2.2);
+		core.rotation.y = coreSpin;
 		core.position.y = 0.42 + Math.sin(elapsed * 1.1) * 0.03;
 
 		packets.forEach((p) => {
@@ -512,13 +521,17 @@ export function createStack({ canvas, hero, labels = [], reduced, small, conditi
 	/* traffic */
 	let trafficCall = null;
 	const send = () => {
+		launch(Math.random() < 0.55);
+		trafficCall = gsap.delayedCall(0.35 + Math.random() * 0.55, send);
+	};
+	/* one packet: a request falling (cool) or a response climbing (red) */
+	function launch(down, lane = Math.floor(Math.random() * LANES.length), quick = false) {
 		const p = packets.find((q) => !q.busy);
 		if (p) {
-			const down = Math.random() < 0.55;
 			p.busy = true;
 			p.hit = 0;
 			p.dir = down ? 1 : -1;
-			p.lane = Math.floor(Math.random() * LANES.length);
+			p.lane = lane;
 			const color = down ? COOL : RED;
 			p.mesh.material.color.set(color);
 			p.glow.material.color.set(color);
@@ -531,7 +544,7 @@ export function createStack({ canvas, hero, labels = [], reduced, small, conditi
 				{ t: 0 },
 				{
 					t: 1,
-					duration: 1.5 + Math.random() * 0.6,
+					duration: (quick ? 0.8 : 1.5) + Math.random() * 0.6,
 					ease: "power1.inOut",
 					onComplete: () => {
 						p.busy = false;
@@ -542,8 +555,60 @@ export function createStack({ canvas, hero, labels = [], reduced, small, conditi
 				}
 			);
 		}
-		trafficCall = gsap.delayedCall(0.35 + Math.random() * 0.55, send);
-	};
+	}
+
+	/* ── hover ── */
+	const raycaster = new THREE.Raycaster();
+	const ndc = new THREE.Vector2();
+	const slabs = layers.map((l) => l.slab);
+	const hover = { index: -1, light: 0, core: 0, x: 0, y: 0, active: false };
+	let coreSpin = 0;
+	const HOT = [COOL, "#c9d6ff", RED];
+	const hoverLight = new THREE.PointLight(COOL, 0, 2.6, 1.6);
+	stack.add(hoverLight);
+	const local = new THREE.Vector3();
+
+	function setHover(i) {
+		if (i === hover.index) return;
+		hover.index = i;
+		layers.forEach((l, k) => {
+			gsap.to(l, { lift: k === i ? 1 : 0, dim: i >= 0 && k !== i ? 1 : 0, duration: 0.6, ease: "power3.out", overwrite: "auto" });
+			labels[k]?.classList.toggle("is-hot", k === i);
+		});
+		labels[0]?.parentElement?.classList.toggle("has-hot", i >= 0);
+		hero.classList.toggle("is-over-stack", i >= 0);
+		gsap.to(hover, { light: i >= 0 ? 2.4 : 0, core: i === 2 ? 1 : 0, duration: 0.5, overwrite: "auto" });
+		if (i < 0) return;
+		hoverLight.color.set(HOT[i]);
+		gsap.fromTo(layers[i], { flash: 0.7 }, { flash: 0, duration: 0.8, ease: "power2.out" });
+		// a short burst through the layer under the pointer
+		for (let n = 0; n < 2; n++) gsap.delayedCall(n * 0.12, () => launch(i < 2, undefined, true));
+	}
+
+	/* raycast once a frame against the three slabs */
+	function pick() {
+		if (!hover.active) return setHover(-1);
+		ndc.set((hover.x / width) * 2 - 1, -(hover.y / height) * 2 + 1);
+		raycaster.setFromCamera(ndc, camera);
+		const hit = raycaster.intersectObjects(slabs, false)[0];
+		const i = hit ? slabs.indexOf(hit.object) : -1;
+		setHover(i);
+		if (hit) {
+			// the light glides over the surface just above the pointer
+			local.copy(hit.point);
+			stack.worldToLocal(local);
+			hoverLight.position.lerp(local.setY(local.y + 0.45), 0.25);
+		}
+	}
+
+	function onClickStack(e) {
+		if (hover.index < 0 || e.target.closest("a, button")) return;
+		const i = hover.index;
+		gsap.fromTo(layers[i], { flash: 1.2 }, { flash: 0, duration: 1, ease: "power2.out" });
+		for (let n = 0; n < 6; n++) gsap.delayedCall(n * 0.08, () => launch(n % 2 === 0, n % LANES.length, true));
+		if (i === 2 || Math.random() < 0.5)
+			gsap.fromTo(core.scale, { x: 0.46, y: 0.46, z: 0.46 }, { x: 0.3, y: 0.3, z: 0.3, duration: 0.9, ease: "elastic.out(1, 0.5)" });
+	}
 
 	/* loop control */
 	let running = false;
@@ -576,14 +641,21 @@ export function createStack({ canvas, hero, labels = [], reduced, small, conditi
 	const onPointer = (e) => {
 		quickX((e.clientX / window.innerWidth) * 2 - 1);
 		quickY((e.clientY / window.innerHeight) * 2 - 1);
+		const r = canvas.getBoundingClientRect();
+		hover.x = e.clientX - r.left;
+		hover.y = e.clientY - r.top;
+		// the hero's own words, links and buttons win over the slabs behind them
+		hover.active = !e.target.closest("a, button, .hero-title, .hero-lede");
 	};
 	const onLeave = () => {
 		quickX(0);
 		quickY(0);
+		hover.active = false;
 	};
 	if (!reduced) {
 		hero.addEventListener("pointermove", onPointer, { passive: true });
 		hero.addEventListener("pointerleave", onLeave);
+		hero.addEventListener("click", onClickStack);
 	}
 
 	const ctx = gsap.context(() => {
@@ -649,7 +721,7 @@ export function createStack({ canvas, hero, labels = [], reduced, small, conditi
 			pause();
 			trafficCall?.kill();
 			ctx.revert();
-			gsap.killTweensOf([state, ...layers, ...packets, core.scale]);
+			gsap.killTweensOf([state, ...layers, ...packets, core.scale, hover]);
 			const u = backdrop.material.uniforms;
 			gsap.killTweensOf([scene, key, rim, hemi, lacquer, renderer, shadow.material, key.color, rim.color, hemi.color, laneMat.color, u.uTop.value, u.uBottom.value, u.uGlow.value]);
 			ro.disconnect();
@@ -657,6 +729,8 @@ export function createStack({ canvas, hero, labels = [], reduced, small, conditi
 			document.removeEventListener("visibilitychange", onVisibility);
 			hero.removeEventListener("pointermove", onPointer);
 			hero.removeEventListener("pointerleave", onLeave);
+			hero.removeEventListener("click", onClickStack);
+			hero.classList.remove("is-over-stack");
 			scene.traverse((o) => {
 				o.geometry?.dispose();
 				const mats = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];

@@ -686,6 +686,33 @@ html[data-cover-tone="dark"] .site-nav .nav a:not(.selected):hover {
 	color: var(--stage-mute);
 }
 
+/* hovering a slab: its label steps forward, the others recede */
+.stack-label::before,
+.stack-label-name,
+.stack-label-tools {
+	transition:
+		width 0.35s var(--ease-out),
+		opacity 0.35s ease,
+		color 0.35s ease;
+}
+
+.stack-labels.has-hot .stack-label:not(.is-hot) :is(.stack-label-name, .stack-label-tools) {
+	opacity: 0.4;
+}
+
+.stack-label.is-hot::before {
+	width: 26px;
+	opacity: 1;
+}
+
+.stack-label.is-hot .stack-label-tools {
+	color: var(--stage-ink);
+}
+
+.hero.is-over-stack {
+	cursor: pointer;
+}
+
 .hero-foot {
 	position: absolute;
 	z-index: 2;
@@ -1623,6 +1650,334 @@ footer {
 	.work-row.is-dim {
 		opacity: 1;
 	}
+}
+
+/* ── cursor swarm ─────────────────────────────────────────── */
+
+.nav-end {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+}
+
+.swarm-tools {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	padding: 5px;
+}
+
+.swarm-tools button {
+	position: relative;
+	z-index: 2;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 7px;
+	min-width: 40px;
+	min-height: 40px;
+	padding: 0;
+	border-radius: 999px;
+	font: 500 0.88rem/1 var(--body);
+	letter-spacing: -0.01em;
+	font-variant-numeric: tabular-nums;
+	transition-property: background-color, color;
+	transition-duration: 0.2s;
+}
+
+.swarm-tools button.is-wide,
+.swarm-tools button:only-child {
+	padding: 0 13px;
+}
+
+.swarm-tools button:hover {
+	background-color: #ffffff4d;
+}
+
+.swarm-tools button[aria-pressed="true"] {
+	background-color: #fffffff0;
+	box-shadow:
+		0 1px 2px #10233a1f,
+		0 4px 10px -4px #10233a40;
+}
+
+.swarm-tools button:active {
+	scale: 0.96;
+}
+
+.site-nav:not(.on-cover) .swarm-tools button[aria-pressed="true"],
+html[data-cover-tone="dark"] .site-nav .swarm-tools button[aria-pressed="true"] {
+	color: #160f12;
+	background-color: var(--ink);
+}
+
+.site-nav:not(.on-cover) .swarm-tools button:hover:not([aria-pressed="true"]),
+html[data-cover-tone="dark"] .site-nav .swarm-tools button:hover:not([aria-pressed="true"]) {
+	background-color: rgb(255 248 237 / 0.1);
+}
+
+@media (max-width: 1100px) {
+	html[data-swarm] .site-nav .pill-link {
+		display: none;
+	}
+}
+
+/* overlay */
+.swarm {
+	position: fixed;
+	inset: 0;
+	z-index: 35;
+	overflow: hidden;
+	pointer-events: none;
+}
+
+.swarm[hidden] {
+	display: none;
+}
+
+.sw-ink {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	overflow: visible;
+}
+
+.sw-agent {
+	position: absolute;
+	left: 0;
+	top: 0;
+	z-index: 3;
+	will-change: transform;
+}
+
+.sw-cursor {
+	position: absolute;
+	left: 0;
+	top: 0;
+	overflow: visible;
+	filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.35));
+}
+
+.sw-tag {
+	position: absolute;
+	left: 13px;
+	top: 17px;
+	padding: 2px 7px 3px;
+	border-radius: 3px 8px 8px 8px;
+	font: 500 11px/1.25 var(--body);
+	white-space: nowrap;
+	color: var(--tag-ink);
+	background: var(--c);
+	box-shadow: 0 2px 6px -2px rgb(0 0 0 / 0.35);
+}
+
+.sw-box {
+	position: absolute;
+	left: 0;
+	top: 0;
+	border: 1px solid var(--c);
+	transition: background-color 0.25s;
+}
+
+.sw-box.is-fill {
+	background: rgb(160 166 172 / 0.28);
+}
+
+.sw-box.is-text {
+	border-style: dashed;
+}
+
+.sw-box.is-ghost {
+	border-style: dashed;
+	background: color-mix(in srgb, var(--c) 10%, transparent);
+}
+
+.sw-box.is-done {
+	background-color: transparent;
+}
+
+.sw-badge {
+	position: absolute;
+	left: 50%;
+	top: 100%;
+	padding: 1px 6px 2px;
+	border-radius: 4px;
+	font: 500 10.5px/1.4 var(--body);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	color: var(--tag-ink);
+	background: var(--c);
+	transform: translate(-50%, 6px);
+}
+
+.sw-box.is-text .sw-badge,
+.sw-box.is-ghost .sw-badge {
+	display: none;
+}
+
+.sw-gap {
+	--c: var(--red);
+	--tag-ink: #fff;
+	position: absolute;
+	left: 0;
+	top: 0;
+	background: var(--red);
+}
+
+.sw-gap .sw-badge {
+	left: 50%;
+	top: 50%;
+	transform: translate(4px, -50%);
+}
+
+.sw-guide {
+	--c: var(--red);
+	--tag-ink: #fff;
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 0;
+	width: 1px;
+	background: var(--red);
+}
+
+.sw-guide .sw-badge {
+	left: 6px;
+	transform: translateY(-50%);
+}
+
+.sw-pen line {
+	stroke: var(--c);
+	stroke-width: 1.5;
+}
+
+.sw-pen rect {
+	fill: #fff;
+	stroke: var(--c);
+	stroke-width: 1.2;
+}
+
+.sw-caret {
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 2px;
+	background: var(--c);
+	animation: sw-blink 0.9s steps(2, jump-none) infinite;
+}
+
+@keyframes sw-blink {
+	50% {
+		opacity: 0;
+	}
+}
+
+/* Figma-style rulers slide in while the page is being built */
+.sw-rulers i {
+	position: absolute;
+	z-index: 1;
+	background-color: rgb(250 250 250 / 0.92);
+	box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08);
+	transition: transform 0.5s var(--ease-out);
+}
+
+.sw-ruler-top {
+	left: 0;
+	right: 0;
+	top: 0;
+	height: 16px;
+	background-image:
+		repeating-linear-gradient(90deg, rgb(0 0 0 / 0.35) 0 1px, transparent 1px 100px),
+		repeating-linear-gradient(90deg, rgb(0 0 0 / 0.18) 0 1px, transparent 1px 10px);
+	background-size:
+		100% 100%,
+		100% 5px;
+	background-position: 0 0, 0 100%;
+	background-repeat: no-repeat;
+	transform: translateY(-100%);
+}
+
+.sw-ruler-left {
+	left: 0;
+	top: 16px;
+	bottom: 0;
+	width: 16px;
+	background-image:
+		repeating-linear-gradient(180deg, rgb(0 0 0 / 0.35) 0 1px, transparent 1px 100px),
+		repeating-linear-gradient(180deg, rgb(0 0 0 / 0.18) 0 1px, transparent 1px 10px);
+	background-size:
+		100% 100%,
+		5px 100%;
+	background-position: 0 0, 100% 0;
+	background-repeat: no-repeat;
+	transform: translateX(-100%);
+}
+
+.sw-rulers.is-in i {
+	transform: none;
+}
+
+/* the mark the swarm circles before it fans out */
+.sw-mark {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	width: 72px;
+	height: 72px;
+	opacity: 0;
+	filter: invert(1) drop-shadow(0 4px 12px rgb(0 0 0 / 0.15));
+	transform: translate(-50%, -50%) scale(0.6);
+	transition:
+		opacity 0.5s ease,
+		transform 0.6s var(--ease-out);
+}
+
+.sw-mark.is-in {
+	opacity: 1;
+	transform: translate(-50%, -50%) scale(1);
+}
+
+/* the blank page: everything waits to be built */
+html.swarm-build body {
+	background: #f4f4f2;
+}
+
+html.swarm-build:not(.swarm-ready) :is(main, .site-nav .nav, .site-nav .pill-link) {
+	opacity: 0;
+}
+
+html.swarm-build .site-nav,
+html.swarm-ready [data-sw] {
+	animation: none;
+}
+
+html.swarm-ready [data-sw]:not([data-sw-on]) {
+	opacity: 0 !important;
+}
+
+html.swarm-ready [data-sw][data-sw-on] {
+	transition: opacity 0.3s ease;
+}
+
+html.swarm-ready .hero-title path {
+	animation: none;
+}
+
+html.swarm-ready [data-sw-line="top"]:not([data-sw-line-on]) {
+	border-top-color: transparent !important;
+}
+
+html.swarm-ready [data-sw-line="bottom"]:not([data-sw-line-on]) {
+	border-bottom-color: transparent !important;
+}
+
+html.swarm-ready [data-sw-line="left"]:not([data-sw-line-on]) {
+	border-left-color: transparent !important;
+}
+
+html.swarm-ready [data-sw-line="right"]:not([data-sw-line-on]) {
+	border-right-color: transparent !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

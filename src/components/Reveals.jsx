@@ -12,6 +12,8 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 export default function Reveals() {
 	useEffect(() => {
 		if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+		// when the cursor swarm is on, it builds the page instead
+		if (document.documentElement.dataset.swarmOk) return;
 		gsap.registerPlugin(ScrollTrigger);
 
 		const ctx = gsap.context(() => {

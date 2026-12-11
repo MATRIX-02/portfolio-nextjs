@@ -2,6 +2,7 @@ import Hero from "@/components/Hero";
 import SiteNav from "@/components/SiteNav";
 import Reveals from "@/components/Reveals";
 import WorkList from "@/components/WorkList";
+import Swarm from "@/components/swarm/Swarm";
 import { ArrowUpRight } from "@/components/icons";
 import { ABOUT, EXPERIENCE, FEATURED, LAYERS, PROFILE } from "@/data/projects";
 import mark from "@/assets/mark.png";
@@ -209,6 +210,7 @@ export default function Home() {
 				</section>
 			</main>
 			<Reveals />
+			<Swarm />
 		</>
 	);
 }
