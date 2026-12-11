@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { ArrowUpRight } from "./icons";
 import { PROFILE } from "@/data/projects";
+import SwarmControls from "./swarm/Controls";
 
 const SECTIONS = [
 	{ id: "top", label: "Home" },
@@ -67,9 +68,12 @@ export default function SiteNav() {
 					</a>
 				))}
 			</nav>
-			<a className="glass pill-link" href={`mailto:${PROFILE.email}`}>
-				Write to me <ArrowUpRight />
-			</a>
+			<div className="nav-end">
+				<SwarmControls />
+				<a className="glass pill-link" href={`mailto:${PROFILE.email}`}>
+					Write to me <ArrowUpRight />
+				</a>
+			</div>
 		</header>
 	);
 }
