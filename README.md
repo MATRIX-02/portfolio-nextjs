@@ -1,36 +1,31 @@
-This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Mayank Singh — Portfolio
 
-## Getting Started
+A one-page portfolio in Next.js 14, statically exported and deployed to GitHub Pages by `.github/workflows/nextjs.yml` on every push to `master`.
 
-First, run the development server:
+The hero is a live Three.js scene driven by GSAP: an exploded view of the stack Mayank builds, **Interface → API → Model**. Requests fall through the layers and responses climb back, under Overcast, Dusk or Night light. Below it, a sticky identity column sits beside About, Experience and Work, and a project index shows a cursor-following preview. The navigation stays fixed at the top of the page.
+
+## Develop
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev     # http://localhost:3000
+npm run build   # static export to ./out
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Where things live
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+| Path | What |
+| --- | --- |
+| `src/data/projects.js` | Profile, stack layers, about, experience, featured project and projects. Edit content here. |
+| `src/app/page.js` | Page sections |
+| `src/app/globals.css` | The whole visual system (tokens, sections, responsive) |
+| `src/components/Hero.jsx` | Hero: name, lede, CTAs, guides, loader, light switcher, projected layer labels |
+| `src/components/stack/scene.js` | The Three.js stack and its GSAP choreography |
+| `src/components/SiteNav.jsx` | Fixed glass navigation (light on the cover, dark below) |
+| `src/components/Reveals.jsx` | GSAP ScrollTrigger reveals |
+| `src/components/WorkList.jsx` | Project index, hover preview and the viewer dialog |
+| `docs/moult/` | The earlier 2D generative piece: philosophy, engine and a p5.js seed explorer |
 
-This project uses [`next/font`](https://nextjs.org/docs/basic-features/font-optimization) to automatically optimize and load Inter, a custom Google Font.
+After changing the engine, regenerate the explorer with `node docs/moult/build-viewer.mjs`.
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/deployment) for more details.
+See `PRODUCT.md` for product truth and `DESIGN.md` for the design system.
