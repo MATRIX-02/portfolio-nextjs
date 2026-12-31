@@ -1,216 +1,206 @@
-import Hero from "@/components/Hero";
-import SiteNav from "@/components/SiteNav";
-import Reveals from "@/components/Reveals";
-import WorkList from "@/components/WorkList";
-import Swarm from "@/components/swarm/Swarm";
-import { ArrowUpRight } from "@/components/icons";
-import { ABOUT, EXPERIENCE, FEATURED, LAYERS, PROFILE } from "@/data/projects";
-import mark from "@/assets/mark.png";
+import DotField from "@/components/dots/DotField";
+import { ASPECT } from "@/components/dots/shapes";
+import Guide from "@/components/Guide";
+import SiteHeader from "@/components/SiteHeader";
+import CopyEmail from "@/components/CopyEmail";
+import printed from "@/assets/dots/portrait-printed.webp";
+import { ALSO, EDUCATION, EXPERIENCE, PROFILE, PROJECTS, SKILLS } from "@/data/site";
 
-/* Heading whose lines rise out of a mask (see Reveals). */
-function Lines({ as: Tag = "h2", id, lines }) {
+const away = { target: "_blank", rel: "noreferrer" };
+
+/* The space a picture takes. The dot field draws into it. */
+function Stage({ dots, className = "", children }) {
 	return (
-		<Tag id={id} className="reveal-lines">
-			{lines.map((line, i) => (
-				<span key={i} className="line">
-					<span>{line}</span>
-				</span>
-			))}
-		</Tag>
+		<div className={`stage ${className}`} data-dots={dots} style={{ "--aspect": ASPECT[dots] }}>
+			{children}
+		</div>
 	);
 }
 
-function SectionLine({ label, aside }) {
+function Project({ project: p }) {
 	return (
-		<div className="section-line">
-			<p className="label">
-				<i className="section-square" aria-hidden="true" />
-				{label}
-			</p>
-			{aside && <span className="label secondary">{aside}</span>}
-		</div>
+		<section id={p.id} className="sheet project" data-sheet={p.sheet} aria-labelledby={`${p.id}-title`}>
+			<div className="project-text">
+				<h2 id={`${p.id}-title`}>{p.name}</h2>
+				<p className="need">{p.need}</p>
+				<p>{p.about}</p>
+				<dl className="facts">
+					{p.facts.map(([k, v]) => (
+						<div key={k}>
+							<dt>{k}</dt>
+							<dd>{v}</dd>
+						</div>
+					))}
+				</dl>
+				<p className="actions">
+					<a className="button" href={p.links[0].href} {...away} data-guide={p.guide}>
+						{p.links[0].label}
+					</a>
+					{p.links.slice(1).map((l) => (
+						<a key={l.href} className="link" href={l.href} {...away}>
+							{l.label}
+							<span className="sr-only"> for {p.name} on GitHub</span>
+						</a>
+					))}
+				</p>
+				{p.shot && (
+					<figure className="shot">
+						<div className="shot-image">
+							<img src={p.shot.src} width={p.shot.width} height={p.shot.height} alt={p.shotAlt} loading="lazy" decoding="async" />
+							<i data-guide={p.shotGuide} />
+						</div>
+						<figcaption>{p.shotNote}</figcaption>
+					</figure>
+				)}
+			</div>
+			<div className="project-stage" aria-hidden="true">
+				<Stage dots={p.dots} className={`stage-${p.dots}`} />
+			</div>
+		</section>
 	);
 }
 
 export default function Home() {
 	return (
 		<>
-			<a className="skip" href="#about">
-				Skip to content
+			<noscript>
+				<style>{".printed{display:block!important}"}</style>
+			</noscript>
+			<a className="skip" href="#work">
+				Skip to the work
 			</a>
-			<SiteNav />
+			<SiteHeader />
 			<main>
-				<Hero />
+				<section id="top" className="sheet hero" data-sheet="lime" aria-labelledby="hero-title">
+					<div className="hero-stage" role="img" aria-label="Portrait of Mayank printed in dots: glasses, a beard, a dark jacket, and a pink stick of candy in his mouth">
+						<Stage dots="portrait">
+							{/* shown only when the dot field cannot run */}
+							<i className="printed" style={{ backgroundImage: `url(${printed.src})` }} />
+							<i className="candy" data-guide="not a cigarette, it's candy" data-guide-poked="careful, that's my face" data-guide-side="above" data-guide-avoid="#hero-title span" />
+						</Stage>
+					</div>
+					<div className="hero-text">
+						<h1 id="hero-title">
+							<span>I needed it,</span> <span>so I</span> <span>built it.</span>
+						</h1>
+						<p>
+							I&rsquo;m {PROFILE.name}, a software engineer at{" "}
+							<a href={PROFILE.companyUrl} {...away}>
+								{PROFILE.company}
+							</a>
+							. I build web interfaces, Python services and Rust desktop apps.
+						</p>
+						<p className="actions">
+							<a className="button" href="#work">
+								See what I built
+							</a>
+							<a className="link" href={`./${PROFILE.resumeFile}`} {...away}>
+								Resume (PDF)
+							</a>
+						</p>
+					</div>
+				</section>
 
-				{/* Split body: a sticky identity column beside the scrolling story. */}
-				<div className="body-grid">
-					<aside className="identity" aria-label="At a glance">
-						<div className="identity-inner">
-							<p className="identity-name">Mayank Singh</p>
-							<p className="identity-role">
-								{PROFILE.role} at{" "}
-								<a href={PROFILE.companyUrl} target="_blank" rel="noreferrer">
-									{PROFILE.company}
+				<div id="work">
+					{PROJECTS.map((p) => (
+						<Project key={p.id} project={p} />
+					))}
+				</div>
+
+				<section id="experience" className="sheet experience" data-sheet="white" aria-labelledby="experience-title">
+					<div className="stage-ramp" data-dots="ramp" aria-hidden="true" />
+					<div className="experience-text">
+						<div className="experience-lead">
+							<h2 id="experience-title">The day job</h2>
+							<p>
+								I started with Java in 2017 and taught myself the rest. The tools above are my own. This is the work I do with a team.
+							</p>
+							<p className="actions">
+								<a className="button" href={`./${PROFILE.resumeFile}`} {...away} data-guide="all of this on one page">
+									Resume (PDF)
+								</a>
+								<a className="link" href="./resume">
+									Read it here
 								</a>
 							</p>
-							<dl className="identity-stack">
-								{LAYERS.map((l) => (
-									<div key={l.id}>
-										<dt className="label">{l.name}</dt>
-										<dd>{l.tools}</dd>
+						</div>
+						<div className="experience-list">
+							{EXPERIENCE.map((x) => (
+								<article key={x.company}>
+									<h3>
+										{x.href ? (
+											<a href={x.href} {...away}>
+												{x.company}
+											</a>
+										) : (
+											x.company
+										)}
+									</h3>
+									<p className="role">
+										{x.role}, {x.when}
+									</p>
+									<ul>
+										{x.points.map((t) => (
+											<li key={t}>{t}</li>
+										))}
+									</ul>
+								</article>
+							))}
+							<article>
+								<h3>{EDUCATION.school}</h3>
+								<p className="role">
+									{EDUCATION.degree}, {EDUCATION.when}
+								</p>
+								<ul>
+									{ALSO.map((t) => (
+										<li key={t}>{t}</li>
+									))}
+								</ul>
+							</article>
+							<dl className="skills">
+								{SKILLS.map(([k, v]) => (
+									<div key={k}>
+										<dt>{k}</dt>
+										<dd>{v}</dd>
 									</div>
 								))}
 							</dl>
-							<ul className="identity-links" role="list">
-								<li>
-									<a href={PROFILE.github} target="_blank" rel="noreferrer">
-										GitHub <ArrowUpRight />
-									</a>
-								</li>
-								<li>
-									<a href={PROFILE.linkedin} target="_blank" rel="noreferrer">
-										LinkedIn <ArrowUpRight />
-									</a>
-								</li>
-								<li>
-									<a href={`mailto:${PROFILE.email}`}>
-										Email <ArrowUpRight />
-									</a>
-								</li>
-							</ul>
 						</div>
-					</aside>
-
-					<div className="body-main">
-						<section id="about" className="block" aria-labelledby="about-title">
-							<SectionLine label="About" />
-							<Lines
-								id="about-title"
-								lines={["The surface,", "and what is", <em key="u">underneath.</em>]}
-							/>
-							<div className="prose" data-reveal>
-								{ABOUT.map((p) => (
-									<p key={p.slice(0, 24)}>{p}</p>
-								))}
-							</div>
-						</section>
-
-						<section id="experience" className="block" aria-labelledby="experience-title">
-							<SectionLine label="Experience" />
-							<h2 id="experience-title" className="sr-only">
-								Experience
-							</h2>
-							<ol className="timeline" role="list">
-								{EXPERIENCE.map((x) => (
-									<li key={x.company} className="timeline-row" data-reveal>
-										<span className="label timeline-when">{x.when}</span>
-										<div>
-											<h3>
-												{x.role}
-												<span className="solidus"> · </span>
-												<a href={x.href} target="_blank" rel="noreferrer">
-													{x.company} <ArrowUpRight />
-												</a>
-											</h3>
-											<p>{x.summary}</p>
-											<ul className="tags" role="list" aria-label="Stack">
-												{x.tags.map((t) => (
-													<li key={t}>{t}</li>
-												))}
-											</ul>
-										</div>
-									</li>
-								))}
-							</ol>
-						</section>
-
-						<section id="work" className="block" aria-labelledby="work-title">
-							<SectionLine label="Work" aside="2023 — 2024" />
-							<Lines id="work-title" lines={["Selected", <em key="w">work.</em>]} />
-
-							<article className="feature" aria-labelledby="featured-title" data-reveal>
-								<figure className="feature-image">
-									<img
-										src={FEATURED.image.src}
-										width={FEATURED.image.width}
-										height={FEATURED.image.height}
-										alt={FEATURED.alt}
-										loading="lazy"
-										decoding="async"
-									/>
-								</figure>
-								<div className="feature-copy">
-									<p className="label">
-										<span className="dash" aria-hidden="true" /> Featured
-										<span className="solidus" aria-hidden="true">
-											/
-										</span>
-										{FEATURED.year}
-									</p>
-									<div>
-										<h3 id="featured-title">
-											Script<em>Quiz.</em>
-										</h3>
-										<p>{FEATURED.description}</p>
-										<ul className="tags" role="list" aria-label="Built with">
-											{FEATURED.tags.map((t) => (
-												<li key={t}>{t}</li>
-											))}
-										</ul>
-									</div>
-									<div className="feature-links">
-										<a className="under-button" href={FEATURED.live} target="_blank" rel="noreferrer">
-											Open live site <ArrowUpRight />
-										</a>
-										<a className="under-button" href={FEATURED.source} target="_blank" rel="noreferrer">
-											Source <ArrowUpRight />
-										</a>
-									</div>
-								</div>
-							</article>
-
-							<p className="list-caption label secondary">More projects</p>
-							<WorkList />
-						</section>
 					</div>
-				</div>
+				</section>
 
-				<section id="contact" className="contact" aria-labelledby="contact-title">
-					<SectionLine label="Contact" aside="Email, LinkedIn, GitHub" />
-					<div className="contact-body">
-						<Lines id="contact-title" lines={["Have something", <>to <em>build?</em></>]} />
-						<div className="contact-links" data-reveal>
-							<a className="contact-mail" href={`mailto:${PROFILE.email}`}>
+				<section id="contact" className="sheet contact" data-sheet="lime" aria-labelledby="contact-title">
+					<div className="contact-stage" aria-hidden="true">
+						<Stage dots="hi" />
+					</div>
+					<div className="contact-text">
+						<h2 id="contact-title">Need something built?</h2>
+						<p>A role, a project, or a question about any of this. Email is the quickest way to reach me.</p>
+						<p>
+							<a className="mail" href={`mailto:${PROFILE.email}`} data-guide="say hi back">
 								{PROFILE.email}
 							</a>
-							<div className="contact-row">
-								<a className="text-link" href={PROFILE.linkedin} target="_blank" rel="noreferrer">
-									LinkedIn <ArrowUpRight />
-								</a>
-								<a className="text-link" href={PROFILE.github} target="_blank" rel="noreferrer">
-									GitHub <ArrowUpRight />
-								</a>
-							</div>
-						</div>
+						</p>
+						<p className="actions">
+							<CopyEmail email={PROFILE.email} />
+							<a className="link" href={PROFILE.linkedin} {...away}>
+								LinkedIn
+							</a>
+							<a className="link" href={PROFILE.github} {...away}>
+								GitHub
+							</a>
+						</p>
 					</div>
-
 					<footer>
-						<span className="signature">
-							<img src={mark.src} width={44} height={44} alt="" />
-							<span>
-								Mayank
-								<br />
-								Singh
-							</span>
-						</span>
-						<a className="back" href="#top">
-							Back to top
+						<p>Every picture on this page is drawn by the same 15,000 dots.</p>
+						<a className="link" href="#top">
+							Back to the face
 						</a>
 					</footer>
 				</section>
 			</main>
-			<Reveals />
-			<Swarm />
+			<DotField />
+			<Guide />
 		</>
 	);
 }
