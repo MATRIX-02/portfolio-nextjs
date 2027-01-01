@@ -555,13 +555,6 @@ a {
 	line-height: 1.04;
 }
 
-.screens-note {
-	position: relative;
-	z-index: 2;
-	margin-top: 1rem;
-	font-size: 0.9em;
-}
-
 [data-anim] .window-frame:not([data-built]) {
 	border-color: transparent;
 	background: none;
@@ -610,11 +603,7 @@ a {
 	font-weight: 900;
 }
 
-.phones + .screens-note {
-	margin-top: 1.6rem;
-}
-
-/* dealt out one by one, each from the one before */
+.phones + /* dealt out one by one, each from the one before */
 [data-anim] .phones:not([data-built]) .phone {
 	opacity: 0;
 	transform: translateX(-100%);

@@ -2,8 +2,6 @@
 
 import { useId, useRef, useState } from "react";
 
-const NOTE = "The real app, running on made-up sample data.";
-
 /* Every screen at once, as a row of phones. */
 function Phones({ name, screens }) {
 	return (
@@ -20,7 +18,6 @@ function Phones({ name, screens }) {
 					</li>
 				))}
 			</ul>
-			<p className="screens-note">{NOTE}</p>
 		</div>
 	);
 }
@@ -65,7 +62,6 @@ function Window({ name, screens, note }) {
 				<p className="screens-text" aria-live="polite">
 					{now.text}
 				</p>
-				<p className="screens-note">{NOTE}</p>
 			</div>
 			<div className="window" id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-tab-${at}`}>
 				<div className="window-shadow" data-dots="shadow" aria-hidden="true" />
