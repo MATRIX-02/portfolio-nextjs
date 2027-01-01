@@ -1,25 +1,26 @@
 /*
  * The dot field: one set of dots that draws every picture on the page.
  *
- * Each sheet has a stage element that says where its picture goes. While one
- * sheet slides over the last, every dot travels from its place in the old
- * picture to its place in the new one, tied to the scroll position. The
- * visitor's pointer pushes dots aside and a press sends a ripple; springs
- * bring them home. The loop sleeps whenever nothing is moving.
+ * Stage elements on the page say where each picture goes. As the next stage
+ * scrolls in, every dot travels from its place in the old picture to its
+ * place in the new one, tied to the scroll position. The visitor's pointer
+ * pushes dots aside, a press sends a ripple, and holding it down gathers the
+ * dots into a ball that bursts on release; springs bring them home. The loop
+ * sleeps whenever nothing is moving.
  */
-import { buildRamp, buildShape } from "./shapes";
+import { buildShape, fitShape } from "./shapes";
 
 const VERT = `
-attribute vec4 dot; // x, y, radius in css px; candy 0..1
+attribute vec4 dot; // x, y, radius in css px; pink 0..1
 uniform vec2 view;
 uniform float dpr;
 varying float radius;
-varying float candy;
+varying float pinkness;
 void main() {
 	gl_Position = vec4(dot.x / view.x * 2.0 - 1.0, 1.0 - dot.y / view.y * 2.0, 0.0, 1.0);
 	radius = dot.z * dpr;
 	gl_PointSize = radius * 2.0 + 2.0;
-	candy = dot.w;
+	pinkness = dot.w;
 }`;
 
 const FRAG = `
@@ -27,11 +28,11 @@ precision mediump float;
 uniform vec3 ink;
 uniform vec3 pink;
 varying float radius;
-varying float candy;
+varying float pinkness;
 void main() {
 	float d = length(gl_PointCoord - 0.5) * (radius * 2.0 + 2.0);
 	float a = clamp(radius + 0.5 - d, 0.0, 1.0) * clamp(radius * 2.0, 0.0, 1.0);
-	gl_FragColor = vec4(mix(ink, pink, candy) * a, a);
+	gl_FragColor = vec4(mix(ink, pink, pinkness) * a, a);
 }`;
 
 const REACH = 92; // px around the pointer that dots move out of
@@ -61,11 +62,12 @@ function program(gl) {
  * @param {{ still: boolean, signal: AbortSignal, onPoke?: () => void }} options still = reduced motion
  */
 export async function createField(canvas, els, { still, signal, onPoke }) {
-	const shapes = await Promise.all(els.map((el) => (el.dataset.dots === "ramp" ? null : buildShape(el.dataset.dots))));
+	const shapes = await Promise.all(els.map((el) => buildShape(el.dataset.dots)));
 	if (signal.aborted) return;
 	const gl = canvas.getContext("webgl", { alpha: true, antialias: false, premultipliedAlpha: true });
 	if (!gl) throw new Error("WebGL is not available");
-	const stages = els.map((el, i) => ({ el, sheet: el.closest("[data-sheet]"), shape: shapes[i] }));
+	// `block` is what has to scroll in for this picture to take over
+	const stages = els.map((el, i) => ({ el, block: el.closest("[data-stage], [data-sheet]"), shape: shapes[i], fitted: !shapes[i] }));
 
 	let N = 0;
 	let out, dx, dy, vx, vy, seed;
@@ -79,7 +81,7 @@ export async function createField(canvas, els, { still, signal, onPoke }) {
 	const uDpr = gl.getUniformLocation(prog, "dpr");
 	const css = getComputedStyle(document.documentElement);
 	gl.uniform3fv(gl.getUniformLocation(prog, "ink"), rgb(css.getPropertyValue("--ink").trim()));
-	gl.uniform3fv(gl.getUniformLocation(prog, "pink"), rgb(css.getPropertyValue("--candy").trim()));
+	gl.uniform3fv(gl.getUniformLocation(prog, "pink"), rgb(css.getPropertyValue("--pink").trim()));
 	gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
 	const loc = gl.getAttribLocation(prog, "dot");
 	gl.enableVertexAttribArray(loc);
@@ -97,9 +99,11 @@ export async function createField(canvas, els, { still, signal, onPoke }) {
 		gl.uniform2f(uView, width, height);
 		gl.uniform1f(uDpr, dpr);
 		for (const s of stages)
-			if (s.el.dataset.dots === "ramp" && s.width !== s.el.clientWidth) {
+			if (s.fitted && (s.width !== s.el.clientWidth || s.height !== s.el.clientHeight)) {
 				s.width = s.el.clientWidth;
-				s.shape = buildRamp(s.el.clientWidth, s.el.clientHeight);
+				s.height = s.el.clientHeight;
+				s.shape = fitShape(s.el.dataset.dots, s.width, s.height);
+				s.pick = null;
 			}
 		const n = Math.max(...stages.map((s) => s.shape.n));
 		if (n !== N) {
@@ -120,19 +124,19 @@ export async function createField(canvas, els, { still, signal, onPoke }) {
 		}
 	};
 
-	const pointer = { x: -1e4, y: -1e4, px: -1e4, py: -1e4, speed: 0 };
+	const pointer = { x: -1e4, y: -1e4, speed: 0, held: 0 }; // held: when a press began
 	const waves = [];
 	let born = 0; // when the first picture started to appear
 	let frame = 0;
 	let last = 0;
 	let poked = 0;
 
-	/* which two sheets are on screen, and how far the change has got */
+	/* which two pictures are on screen, and how far the change has got */
 	const locate = () => {
 		let a = 0;
 		let t = 0;
 		for (let k = 1; k < stages.length; k++) {
-			const top = stages[k].sheet.getBoundingClientRect().top;
+			const top = stages[k].block.getBoundingClientRect().top;
 			const p = clamp01((height * 0.92 - top) / (height * 0.7));
 			if (p <= 0) break;
 			a = k - 1;
@@ -159,19 +163,24 @@ export async function createField(canvas, els, { still, signal, onPoke }) {
 		const rb = B.el.getBoundingClientRect();
 		const live = (s, r) => {
 			if (!s.shape.update || still || r.bottom < 0 || r.top > height) return false;
-			const over = pointer.x > r.left && pointer.x < r.right && pointer.y > r.top && pointer.y < r.bottom;
-			s.shape.update(now / 1000, over ? { x: (pointer.x - r.left) / r.width } : null);
+			s.shape.update(now / 1000, {
+				seen: pointer.x > -1e3,
+				over: pointer.x > r.left && pointer.x < r.right && pointer.y > r.top && pointer.y < r.bottom,
+				x: (pointer.x - r.left) / r.width,
+				y: (pointer.y - r.top) / r.width,
+			});
 			return true;
 		};
 		const alive = live(A, ra) || (t > 0 && live(B, rb));
 
-		// Side by side, dots fly from one picture to the next. Where words lie
-		// between the two, they fade out here and gather again over there.
-		const apart = width <= 860 || A.el.dataset.dots === "ramp" || B.el.dataset.dots === "ramp";
-		const edge = B.sheet.getBoundingClientRect().top;
+		// Dots fly from one picture to the next. Where words lie between the
+		// two, they fade out here and gather again over there.
+		const apart = width <= 860 || A.fitted || B.el.dataset.dots === "ramp";
+		const edge = B.block.getBoundingClientRect().top;
 
 		const intro = still || ia > 0 || age > 2 ? 1 : age / 1.5;
-		const push = !still && pointer.speed > 0.5;
+		const push = !still && !pointer.held && pointer.speed > 0.5;
+		const pull = pointer.held && now - pointer.held > 160;
 		const reach2 = REACH * REACH;
 		let energy = 0;
 		let moved = 0;
@@ -186,8 +195,8 @@ export async function createField(canvas, els, { still, signal, onPoke }) {
 			let c = a.c[p];
 
 			if (intro < 1) {
-				// the ink spreads out from the candy
-				const far = Math.hypot(a.x[p] - 0.25, a.y[p] - 0.27);
+				// the ink spreads out from his eyes
+				const far = Math.hypot(a.x[p] - 0.38, a.y[p] - 0.22);
 				r *= smooth(clamp01(intro * 2.1 - far * 1.1 - seed[i] * 0.12));
 			}
 			if (t > 0) {
@@ -229,13 +238,25 @@ export async function createField(canvas, els, { still, signal, onPoke }) {
 						moved++;
 					}
 				}
+				if (pull) {
+					// gather into a loose ball, each dot on its own orbit
+					const a0 = seed[i] * 6.283 + now * 0.0012 * (seed[i] < 0.5 ? 1 : -1);
+					const ring = 14 + 74 * Math.sqrt((seed[i] * 7.3) % 1);
+					const ox = pointer.x + Math.cos(a0) * ring - ax;
+					const oy = pointer.y + Math.sin(a0) * ring - ay;
+					if (ox * ox + oy * oy < 340 * 340) {
+						vx[i] += (ox * 260 - vx[i] * 9) * dt;
+						vy[i] += (oy * 260 - vy[i] * 9) * dt;
+						moved++;
+					}
+				}
 				for (const w of waves) {
 					const ox = ax - w.x;
 					const oy = ay - w.y;
 					const d = Math.hypot(ox, oy) || 1;
 					const near = Math.abs(d - w.r);
 					if (near < 40) {
-						const f = (1 - near / 40) * w.power * 5200;
+						const f = (1 - near / 40) * w.power * w.force;
 						vx[i] += (ox / d) * f * dt;
 						vy[i] += (oy / d) * f * dt;
 					}
@@ -268,9 +289,9 @@ export async function createField(canvas, els, { still, signal, onPoke }) {
 		gl.drawArrays(gl.POINTS, 0, N);
 
 		// someone has properly disturbed the portrait
-		if (onPoke && ia === 0 && t === 0 && moved > 60 && ++poked === 24) onPoke();
+		if (onPoke && ia === 0 && t === 0 && moved > 60 && ++poked === 9) onPoke();
 
-		const settled = energy / N < 0.02 && !waves.length && pointer.speed < 0.5 && intro >= 1 && !alive;
+		const settled = energy / N < 0.02 && !waves.length && !pointer.held && pointer.speed < 0.5 && intro >= 1 && !alive;
 		if (!settled) wake();
 	};
 
@@ -286,11 +307,20 @@ export async function createField(canvas, els, { still, signal, onPoke }) {
 		wake();
 	};
 	const onDown = (e) => {
-		if (still || e.target.closest?.("a, button")) return;
-		waves.push({ x: e.clientX, y: e.clientY, r: 0, power: 1 });
+		if (still || e.button || e.target.closest?.("a, button, dialog")) return;
+		if (e.pointerType === "touch") waves.push({ x: e.clientX, y: e.clientY, r: 0, power: 1, force: 5200 });
+		else pointer.held = performance.now();
+		wake();
+	};
+	const onUp = (e) => {
+		if (!pointer.held) return;
+		const long = performance.now() - pointer.held > 160;
+		pointer.held = 0;
+		waves.push({ x: e.clientX, y: e.clientY, r: 0, power: 1, force: long ? 11000 : 5200 });
 		wake();
 	};
 	const onLeave = () => {
+		pointer.held = 0;
 		pointer.x = pointer.y = -1e4;
 		wake();
 	};
@@ -303,6 +333,8 @@ export async function createField(canvas, els, { still, signal, onPoke }) {
 	window.addEventListener("scroll", wake, { passive: true, signal });
 	window.addEventListener("pointermove", onMove, { passive: true, signal });
 	window.addEventListener("pointerdown", onDown, { passive: true, signal });
+	window.addEventListener("pointerup", onUp, { passive: true, signal });
+	window.addEventListener("pointercancel", onLeave, { signal });
 	document.documentElement.addEventListener("pointerleave", onLeave, { signal });
 	document.addEventListener("visibilitychange", wake, { signal });
 	const resize = new ResizeObserver(onResize);

@@ -1,7 +1,10 @@
 import DotField from "@/components/dots/DotField";
 import { ASPECT } from "@/components/dots/shapes";
 import Guide from "@/components/Guide";
+import Letters from "@/components/Letters";
+import Screens from "@/components/Screens";
 import SiteHeader from "@/components/SiteHeader";
+import Springs from "@/components/Springs";
 import CopyEmail from "@/components/CopyEmail";
 import printed from "@/assets/dots/portrait-printed.webp";
 import { ALSO, EDUCATION, EXPERIENCE, PROFILE, PROJECTS, SKILLS } from "@/data/site";
@@ -9,9 +12,9 @@ import { ALSO, EDUCATION, EXPERIENCE, PROFILE, PROJECTS, SKILLS } from "@/data/s
 const away = { target: "_blank", rel: "noreferrer" };
 
 /* The space a picture takes. The dot field draws into it. */
-function Stage({ dots, className = "", children }) {
+function Stage({ dots, children }) {
 	return (
-		<div className={`stage ${className}`} data-dots={dots} style={{ "--aspect": ASPECT[dots] }}>
+		<div className={`stage stage-${dots}`} data-dots={dots} style={{ "--aspect": ASPECT[dots] }}>
 			{children}
 		</div>
 	);
@@ -20,42 +23,36 @@ function Stage({ dots, className = "", children }) {
 function Project({ project: p }) {
 	return (
 		<section id={p.id} className="sheet project" data-sheet={p.sheet} aria-labelledby={`${p.id}-title`}>
-			<div className="project-text">
-				<h2 id={`${p.id}-title`}>{p.name}</h2>
-				<p className="need">{p.need}</p>
-				<p>{p.about}</p>
-				<dl className="facts">
-					{p.facts.map(([k, v]) => (
-						<div key={k}>
-							<dt>{k}</dt>
-							<dd>{v}</dd>
-						</div>
-					))}
-				</dl>
-				<p className="actions">
-					<a className="button" href={p.links[0].href} {...away} data-guide={p.guide}>
-						{p.links[0].label}
-					</a>
-					{p.links.slice(1).map((l) => (
-						<a key={l.href} className="link" href={l.href} {...away}>
-							{l.label}
-							<span className="sr-only"> for {p.name} on GitHub</span>
+			<div className="project-intro">
+				<div className="project-text">
+					<Letters id={`${p.id}-title`} lines={p.name.split(" ")} />
+					<p className="need">{p.need}</p>
+					<p>{p.about}</p>
+					<dl className="facts">
+						{p.facts.map(([k, v]) => (
+							<div key={k}>
+								<dt>{k}</dt>
+								<dd>{v}</dd>
+							</div>
+						))}
+					</dl>
+					<p className="actions">
+						<a className="button" href={p.links[0].href} {...away} data-guide={p.guide}>
+							{p.links[0].label}
 						</a>
-					))}
-				</p>
-				{p.shot && (
-					<figure className="shot">
-						<div className="shot-image">
-							<img src={p.shot.src} width={p.shot.width} height={p.shot.height} alt={p.shotAlt} loading="lazy" decoding="async" />
-							<i data-guide={p.shotGuide} />
-						</div>
-						<figcaption>{p.shotNote}</figcaption>
-					</figure>
-				)}
+						{p.links.slice(1).map((l) => (
+							<a key={l.href} className="link" href={l.href} {...away}>
+								{l.label}
+								<span className="sr-only"> for {p.name} on GitHub</span>
+							</a>
+						))}
+					</p>
+				</div>
+				<div className="project-stage" aria-hidden="true">
+					<Stage dots={p.dots} />
+				</div>
 			</div>
-			<div className="project-stage" aria-hidden="true">
-				<Stage dots={p.dots} className={`stage-${p.dots}`} />
-			</div>
+			<Screens project={p} />
 		</section>
 	);
 }
@@ -72,17 +69,15 @@ export default function Home() {
 			<SiteHeader />
 			<main>
 				<section id="top" className="sheet hero" data-sheet="lime" aria-labelledby="hero-title">
-					<div className="hero-stage" role="img" aria-label="Portrait of Mayank printed in dots: glasses, a beard, a dark jacket, and a pink stick of candy in his mouth">
+					<div className="hero-stage" role="img" aria-label="Portrait of Mayank printed in dots: glasses, a beard and a dark jacket">
 						<Stage dots="portrait">
 							{/* shown only when the dot field cannot run */}
 							<i className="printed" style={{ backgroundImage: `url(${printed.src})` }} />
-							<i className="candy" data-guide="not a cigarette, it's candy" data-guide-poked="careful, that's my face" data-guide-side="above" data-guide-avoid="#hero-title span" />
+							<i className="poke" data-guide="Go on, poke my face" data-guide-poked="Careful, those are my good glasses" />
 						</Stage>
 					</div>
 					<div className="hero-text">
-						<h1 id="hero-title">
-							<span>I needed it,</span> <span>so I</span> <span>built it.</span>
-						</h1>
+						<Letters as="h1" id="hero-title" lines={["I needed it,", "so I", "built it."]} />
 						<p>
 							I&rsquo;m {PROFILE.name}, a software engineer at{" "}
 							<a href={PROFILE.companyUrl} {...away}>
@@ -111,12 +106,12 @@ export default function Home() {
 					<div className="stage-ramp" data-dots="ramp" aria-hidden="true" />
 					<div className="experience-text">
 						<div className="experience-lead">
-							<h2 id="experience-title">The day job</h2>
+							<Letters id="experience-title" lines={["The day job"]} />
 							<p>
 								I started with Java in 2017 and taught myself the rest. The tools above are my own. This is the work I do with a team.
 							</p>
 							<p className="actions">
-								<a className="button" href={`./${PROFILE.resumeFile}`} {...away} data-guide="all of this on one page">
+								<a className="button" href={`./${PROFILE.resumeFile}`} {...away} data-guide="All of this on one page">
 									Resume (PDF)
 								</a>
 								<a className="link" href="./resume">
@@ -174,10 +169,10 @@ export default function Home() {
 						<Stage dots="hi" />
 					</div>
 					<div className="contact-text">
-						<h2 id="contact-title">Need something built?</h2>
+						<Letters id="contact-title" lines={["Need", "something", "built?"]} />
 						<p>A role, a project, or a question about any of this. Email is the quickest way to reach me.</p>
 						<p>
-							<a className="mail" href={`mailto:${PROFILE.email}`} data-guide="say hi back">
+							<a className="mail" href={`mailto:${PROFILE.email}`} data-guide="Say hi back">
 								{PROFILE.email}
 							</a>
 						</p>
@@ -192,7 +187,7 @@ export default function Home() {
 						</p>
 					</div>
 					<footer>
-						<p>Every picture on this page is drawn by the same 15,000 dots.</p>
+						<p>Every dotted picture on this page is drawn by the same 15,000 dots.</p>
 						<a className="link" href="#top">
 							Back to the face
 						</a>
@@ -201,6 +196,7 @@ export default function Home() {
 			</main>
 			<DotField />
 			<Guide />
+			<Springs />
 		</>
 	);
 }

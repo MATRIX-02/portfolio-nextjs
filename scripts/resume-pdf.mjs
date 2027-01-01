@@ -1,5 +1,5 @@
 /*
- * Prints /resume to public/Mayank-Singh-Resume.pdf.
+ * Prints /resume to public/Mayank-Resume.pdf.
  * Usage: npm run build && npm run resume   (needs Playwright's Chromium)
  */
 import { createReadStream, existsSync } from "node:fs";
@@ -8,7 +8,7 @@ import { createRequire } from "node:module";
 import { extname, join } from "node:path";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
-const OUT = "public/Mayank-Singh-Resume.pdf";
+const OUT = "public/Mayank-Resume.pdf";
 const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".woff2": "font/woff2" };
 
 if (!existsSync("out/resume.html")) throw new Error("Run `npm run build` first.");

@@ -1,7 +1,7 @@
 # Product
 
 ## What it is
-The personal portfolio of Mayank Singh, a software engineer at EaseworkAI: one page plus a resume, statically exported and deployed to GitHub Pages.
+The personal portfolio of Mayank, a software engineer at EaseworkAI: one page plus a resume, statically exported and deployed to GitHub Pages.
 
 ## Who it is for
 Engineers, founders and anyone else who arrives from a link and wants to see, in under a minute, what Mayank builds.
@@ -14,4 +14,6 @@ Engineers, founders and anyone else who arrives from a link and wants to see, in
 ## What it must not do
 - No claims beyond the facts above: no invented metrics, clients or testimonials.
 - No details of EaseworkAI's products, customers or code.
-- One guide cursor at most, and it never follows the visitor. Nothing moves unless the visitor moves it, except Bolo's waveform.
+- One guide cursor at most, doing one thing at a time, and it never follows the visitor.
+- No personal data in screenshots: sample data only.
+- The name is Mayank, without a surname.

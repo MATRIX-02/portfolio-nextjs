@@ -2,26 +2,44 @@
  * Everything the site and the resume say. Both /, /resume and the PDF read
  * from here, so a fact only ever needs changing once.
  */
-import practiceDesk from "@/assets/shots/practice-desk.webp";
+import boloRecord from "@/assets/shots/bolo-record.webp";
+import boloTranscript from "@/assets/shots/bolo-transcript.webp";
+import boloAsk from "@/assets/shots/bolo-ask.webp";
+import boloLibrary from "@/assets/shots/bolo-library.webp";
+import ternSessions from "@/assets/shots/tern-sessions.webp";
+import ternPorts from "@/assets/shots/tern-ports.webp";
+import ternEnvs from "@/assets/shots/tern-envs.webp";
+import ternPrompt from "@/assets/shots/tern-prompt.webp";
+import deskQuests from "@/assets/shots/desk-quests.webp";
+import deskSession from "@/assets/shots/desk-session.webp";
+import deskCode from "@/assets/shots/desk-code.webp";
+import deskJournal from "@/assets/shots/desk-journal.webp";
+import lifeHabits from "@/assets/shots/life-habits.webp";
+import lifeMoney from "@/assets/shots/life-money.webp";
+import lifeFitness from "@/assets/shots/life-fitness.webp";
+import lifeYou from "@/assets/shots/life-you.webp";
+import lifeRead from "@/assets/shots/life-read.webp";
 
 export const PROFILE = {
-	name: "Mayank Singh",
+	name: "Mayank",
 	role: "Software Engineer",
 	company: "EaseworkAI",
 	companyUrl: "https://easeworkai.com/",
 	email: "mayanksingh122001@gmail.com",
 	linkedin: "https://www.linkedin.com/in/mayank--dev",
 	github: "https://github.com/MATRIX-02",
-	resumeFile: "Mayank-Singh-Resume.pdf",
+	resumeFile: "Mayank-Resume.pdf",
 };
 
 export const SUMMARY =
 	"Full-stack software engineer. I build React and Next.js interfaces, the Python and FastAPI services behind them, LLM features, and native desktop tools in Rust.";
 
 /*
- * `dots` names the shape the dot field makes beside the project
- * (see src/components/dots/shapes.js). `shot` is optional: import a real
- * screenshot above and it appears under the text.
+ * `dots` names the shape the dot field makes beside the project (see
+ * src/components/dots/shapes.js). `screens` are real pictures of the app
+ * running on invented sample data; `phones` lays them out as a row of phones.
+ * `guide` is what Mayank's cursor says beside the first
+ * link, and `screensGuide` beside the screens.
  */
 export const PROJECTS = [
 	{
@@ -41,7 +59,14 @@ export const PROJECTS = [
 			{ label: "Download Bolo", href: "https://github.com/MATRIX-02/bolo-transcriber/releases/latest" },
 			{ label: "Source", href: "https://github.com/MATRIX-02/bolo-transcriber" },
 		],
-		guide: "it transcribes offline",
+		guide: "It transcribes offline",
+		screensGuide: "Press it to see it full size",
+		screens: [
+			{ name: "Record", image: boloRecord, text: "Recording a call, while the transcript writes itself beside it." },
+			{ name: "Transcript", image: boloTranscript, text: "Every line has a name and a time. Click a time and the video jumps there." },
+			{ name: "Ask AI", image: boloAsk, text: "Ask what was decided and get the answer, with the moment it was said." },
+			{ name: "Library", image: boloLibrary, text: "Everything you have recorded, searchable by any word that was spoken." },
+		],
 		resume: {
 			stack: "Rust, Tauri, Python, Whisper, C, JavaScript",
 			points: [
@@ -68,7 +93,14 @@ export const PROJECTS = [
 			{ label: "Download Tern", href: "https://github.com/MATRIX-02/tern/releases/latest" },
 			{ label: "Source", href: "https://github.com/MATRIX-02/tern" },
 		],
-		guide: "one .exe, no installer needed",
+		guide: "One .exe, no installer needed",
+		screensGuide: "Every green dot is a live server",
+		screens: [
+			{ name: "Sessions", image: ternSessions, text: "Start a project's servers together. A green dot means that server is really running." },
+			{ name: "Ports", image: ternPorts, text: "See what holds each port and which project it belongs to, then free it." },
+			{ name: "Envs", image: ternEnvs, text: "Move a whole session between local and staging. Values stay encrypted." },
+			{ name: "Prompt", image: ternPrompt, text: "Drag your prompt into shape, with the real one above it." },
+		],
 		resume: {
 			stack: "Rust, egui",
 			points: [
@@ -94,11 +126,14 @@ export const PROJECTS = [
 			{ label: "Open Practice Desk", href: "https://matrix-02.github.io/practice-desk/" },
 			{ label: "Source", href: "https://github.com/MATRIX-02/practice-desk" },
 		],
-		shot: practiceDesk,
-		shotAlt:
-			"Practice Desk's Quests page: Day 8, three daily quests as painted gates, and an anime hunter with glowing blue eyes in front of orange fire",
-		shotNote: "The real screen, in demo mode with sample progress.",
-		shotGuide: "his eyes follow your mouse",
+		guide: "It runs in your browser",
+		screensGuide: "His eyes follow your mouse in the app too",
+		screens: [
+			{ name: "Quests", image: deskQuests, text: "Today's three gates, with the exact problem, video and build step behind each." },
+			{ name: "Session", image: deskSession, text: "One task at a time, with notes and an honest record of how it went." },
+			{ name: "Code", image: deskCode, text: "A draft beside the exercise. It commits straight to GitHub." },
+			{ name: "Journal", image: deskJournal, text: "What you did each day, and what still needs another try." },
+		],
 		resume: {
 			stack: "React, TypeScript, Firebase, Tailwind CSS, CodeMirror",
 			points: [
@@ -115,7 +150,7 @@ export const PROJECTS = [
 		dots: "lotus",
 		need: "I needed habits, money and workouts in one place.",
 		about:
-			"LifeSync is a phone app for the everyday: habits with reminders that fit around you, spending and split bills, workouts, short reads and a quiet corner to breathe. It all saves to your account, so a new phone picks up where the old one stopped.",
+			"LifeSync is a phone app for everyday life. Habits grow into painted scenes, money shows what is left to spend today, and workouts light up the muscles you trained. Every good day levels up your character, and it all saves to your account.",
 		facts: [
 			["Runs on", "Android"],
 			["Built with", "React Native, Expo, TypeScript, Supabase"],
@@ -125,7 +160,15 @@ export const PROJECTS = [
 			{ label: "Get the Android app", href: "https://github.com/MATRIX-02/LifeSync/releases/latest" },
 			{ label: "Source", href: "https://github.com/MATRIX-02/LifeSync" },
 		],
-		guide: "the lotus is the + button",
+		guide: "The lotus is the + button",
+		phones: true,
+		screens: [
+			{ name: "Habits", image: lifeHabits, text: "Each habit is a scene" },
+			{ name: "Money", image: lifeMoney, text: "What is left to spend" },
+			{ name: "Fitness", image: lifeFitness, text: "What you trained lately" },
+			{ name: "You", image: lifeYou, text: "Good days level you up" },
+			{ name: "Read", image: lifeRead, text: "One idea in two minutes" },
+		],
 		resume: {
 			stack: "React Native, Expo, TypeScript, Zustand, Supabase",
 			points: [

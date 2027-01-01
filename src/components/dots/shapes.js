@@ -1,9 +1,12 @@
 /*
  * What the dots can draw. A shape is a list of dots in units of its own
- * width: x 0..1, y 0..h, radius r, and c = 1 for a candy-pink dot.
+ * width: x 0..1, y 0..h, radius r, and c = 1 for a pink dot.
  *
  * Pictures come from dot maps in src/assets/dots: one pixel per dot, laid out
- * on a hexagonal grid. Red is how much ink the dot carries, green marks candy.
+ * on a hexagonal grid. Red is how much ink the dot carries, green marks a pink one.
+ *
+ * A living shape has update(time, pointer), which moves its dots. The pointer
+ * is given in the shape's own units, with `over` when it is inside.
  */
 import portrait from "@/assets/dots/portrait.png";
 import hunter from "@/assets/dots/hunter.png";
@@ -55,6 +58,69 @@ async function fromMap(asset) {
 	return fromPixels(ctx.getImageData(0, 0, canvas.width, canvas.height));
 }
 
+/* Gives a picture a life of its own: move(dot, time, pointer) edits {x, y, r}. */
+function alive(s, move) {
+	const home = { x: s.x.slice(), y: s.y.slice(), r: s.r.slice() };
+	const d = { x: 0, y: 0, r: 0, c: 0 };
+	s.update = (time, pointer) => {
+		for (let i = 0; i < s.n; i++) {
+			d.x = home.x[i];
+			d.y = home.y[i];
+			d.r = home.r[i];
+			d.c = s.c[i];
+			move(d, time, pointer);
+			s.x[i] = d.x;
+			s.y[i] = d.y;
+			s.r[i] = d.r;
+		}
+	};
+	return s;
+}
+
+/* The ink breathes: a slow swell of dot size crossing the picture. */
+const swell = (d, time, by) => 1 + by * Math.sin(d.x * 7 + d.y * 5 - time * 1.5);
+
+/* His eyes follow the visitor, as they do in the app, and now and then he blinks. */
+const hunterEyes = (d, time, pointer) => {
+	d.r *= swell(d, time, 0.07);
+	if (!d.c) return;
+	const idle = pointer.seen ? 0 : 1;
+	const ex = idle ? Math.sin(time * 0.7) : Math.max(-1, Math.min(1, (pointer.x - 0.5) * 1.4));
+	const ey = idle ? Math.sin(time * 0.43) * 0.5 : Math.max(-1, Math.min(1, (pointer.y - 0.55) * 1.4));
+	const blink = time % 4.6;
+	if (blink < 0.16) d.r *= 0.1;
+	d.x += ex * 0.017;
+	d.y += ey * 0.008;
+};
+
+/* The feathers beat from the tail, the lead one least. */
+const ternWings = (d, time) => {
+	const tail = Math.max(0, 1 - d.x);
+	d.y += Math.sin(time * 2.4 - d.x * 4) * 0.045 * tail * tail;
+	d.x += Math.sin(time * 1.2) * 0.008;
+};
+
+/* The side petals open and close around the foot of the flower. */
+const lotusPetals = (d, time) => {
+	const open = Math.sin(time * 1.1);
+	if (d.c) {
+		d.y = 0.8 - (0.8 - d.y) * (1 + open * 0.025);
+		d.r *= swell(d, time, 0.12);
+		return;
+	}
+	const a = open * 0.06 * (d.x < 0.5 ? -1 : 1);
+	const fx = d.x < 0.5 ? 0.43 : 0.57;
+	const x = d.x - fx;
+	const y = d.y - 0.75;
+	d.x = fx + x * Math.cos(a) - y * Math.sin(a);
+	d.y = 0.75 + x * Math.sin(a) + y * Math.cos(a);
+};
+
+const hiBounce = (d, time) => {
+	if (d.c) d.y -= Math.abs(Math.sin(time * 2.3)) * 0.05;
+	else d.y += Math.sin(time * 1.8 + d.x * 5) * 0.007;
+};
+
 /* Bolo: a live waveform above the script it becomes, coloured by who speaks. */
 function bolo() {
 	const p = 1 / 104;
@@ -95,16 +161,16 @@ function bolo() {
 			const x = s.x[i];
 			const talk = Math.sin(x * 9 + time * 0.9) * 0.5 + 0.5;
 			let amp = 1.5 + 15 * talk * Math.abs(Math.sin(x * 47 + time * 2.1) * 0.7 + Math.sin(x * 91 - time * 3.3) * 0.3);
-			if (pointer) amp += 11 * Math.exp(-(((x - pointer.x) / 0.09) ** 2));
+			if (pointer.over) amp += 11 * Math.exp(-(((x - pointer.x) / 0.09) ** 2));
 			const inside = amp - Math.abs(v);
 			s.r[i] = full * Math.max(0, Math.min(1, inside + 0.5));
 		}
 	};
-	s.update(0.8, null);
+	s.update(0.8, { over: false });
 	return s;
 }
 
-/* A greeting set in the site's own type. The dot of the i is candy. */
+/* A greeting set in the site's own type. The dot of the i is pink, and it bounces. */
 async function hi() {
 	const cols = 118;
 	const rows = 104;
@@ -138,8 +204,9 @@ async function hi() {
 	for (let j = 0; j < rows; j++)
 		for (let i = 0; i < cols; i++) {
 			const o = (j * cols + i) * 4;
-			data[o] = cover(whole, i, j) * 0.8;
-			data[o + 1] = j < rows * 0.4 && cover(dotless, i, j) < 40 ? 255 : 0;
+			const ink = cover(whole, i, j);
+			data[o] = ink * 0.8;
+			data[o + 1] = j < rows * 0.4 && ink - cover(dotless, i, j) > ink / 2 ? 255 : 0;
 		}
 	return fromPixels({ data, width: cols, height: rows });
 }
@@ -158,14 +225,34 @@ function ramp(width, height) {
 	return make(list, h);
 }
 
+/* A printed drop shadow: dots thinning out below and to the right of a frame. */
+function shadow(width, height) {
+	const out = width < 700 ? 18 : 52; // how far it reaches past the frame, as in globals.css
+	const pitch = width < 700 ? 6 : 8.5;
+	const w = width - out;
+	const h = height - out;
+	const list = [];
+	for (let j = 0, y = out * 0.6; y < height; j++, y += pitch * ROW)
+		for (let x = out * 0.6 + (j % 2) * pitch * 0.5; x < width; x += pitch) {
+			const past = Math.max(x - w, y - h);
+			if (past < -pitch * 2) continue; // hidden behind the frame
+			const ink = Math.max(0, 1 - Math.max(0, past) / out);
+			if (ink > 0.02) list.push([x / width, y / width, (Math.sqrt(ink) * FULL * pitch) / width, 0]);
+		}
+	return make(list, height / width);
+}
+
 const BUILD = {
-	portrait: () => fromMap(portrait),
-	hunter: () => fromMap(hunter),
-	tern: () => fromMap(tern),
-	lotus: () => fromMap(lotus),
+	portrait: async () => alive(await fromMap(portrait), (d, time) => void (d.r *= swell(d, time, 0.07))),
+	hunter: async () => alive(await fromMap(hunter), hunterEyes),
+	tern: async () => alive(await fromMap(tern), ternWings),
+	lotus: async () => alive(await fromMap(lotus), lotusPetals),
+	hi: async () => alive(await hi(), hiBounce),
 	bolo,
-	hi,
 };
+
+/* Shapes cut to fit their stage, and cut again when it changes size. */
+const FITTED = { ramp, shadow };
 
 /* Width over height of each picture, so the page can reserve its space. */
 export const ASPECT = {
@@ -177,5 +264,5 @@ export const ASPECT = {
 	hi: 118 / (104 * ROW),
 };
 
-export const buildShape = (name) => BUILD[name]();
-export const buildRamp = ramp;
+export const buildShape = (name) => BUILD[name]?.();
+export const fitShape = (name, width, height) => FITTED[name]?.(width, height);

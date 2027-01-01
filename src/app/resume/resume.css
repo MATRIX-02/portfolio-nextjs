@@ -100,7 +100,7 @@
 }
 
 .resume li::marker {
-	color: var(--candy);
+	color: var(--pink);
 	content: "\25CF\2002";
 	font-size: 0.55em;
 }

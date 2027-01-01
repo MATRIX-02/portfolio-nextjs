@@ -2,7 +2,7 @@ import { ALSO, EDUCATION, EXPERIENCE, PROFILE, PROJECTS, SKILLS, SUMMARY } from 
 import "./resume.css";
 
 export const metadata = {
-	title: "Mayank Singh, resume",
+	title: "Mayank, resume",
 	description: SUMMARY,
 };
 
@@ -23,7 +23,7 @@ function Entry({ title, href, aside, sub, points }) {
 	);
 }
 
-/* One A4 page. `npm run resume` prints it to public/Mayank-Singh-Resume.pdf. */
+/* One A4 page. `npm run resume` prints it to public/Mayank-Resume.pdf. */
 export default function Resume() {
 	return (
 		<div className="resume-desk">
